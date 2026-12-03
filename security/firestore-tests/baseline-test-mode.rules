@@ -1,0 +1,11 @@
+rules_version = '2';
+// Reglas "modo de prueba" que la consola de Firebase genera por defecto al
+// crear la base de datos. Se usan SOLO como línea base ("antes") en las
+// pruebas de seguridad: cualquier persona puede leer y escribir todo.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if request.time < timestamp.date(2027, 1, 1);
+    }
+  }
+}
