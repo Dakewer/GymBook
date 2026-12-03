@@ -51,7 +51,7 @@ GymBook/
 
 1. ~~Hacer *push* y dejar que corra el pipeline~~ ✅ PR #1: 6/6 jobs en verde.
 2. ~~Pegar la salida real de las pruebas de reglas~~ ✅ 7/26 antes, 33/0 después ([04](04-pruebas-de-seguridad.md) §4.5).
-3. Tomar captura de las reglas actuales en la consola de Firebase **antes** de desplegar.
-4. Correr el pentest antes y después de `firebase deploy --only firestore:rules` y pegar la salida en [07](07-pentest.md) §7.3.
-5. Probar la app completa en un celular después del despliegue (login, crear rutina, entrenar, borrar rutina, borrar cuenta).
-6. Configurar en consola: *Email enumeration protection*, restricción de API key y App Check (V-05, V-12).
+3. ~~Pentest "antes" contra producción~~ ✅ 6 de 6 ataques con éxito ([07](07-pentest.md) §7.3).
+4. **Publicar `firestore.rules` en `gymbook-a2ed8`**. Lo hacen los administradores de Firebase: [PUBLICAR-REGLAS.md](PUBLICAR-REGLAS.md) (captura antes, publicar, pentest después, prueba de la app).
+5. Pegar `pentest-despues.txt` en [07](07-pentest.md) §7.3 y hacer merge del PR #1.
+6. Presentación final.
