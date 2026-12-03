@@ -1,0 +1,248 @@
+
+> test:baseline
+> RULES_FILE=baseline-test-mode.rules firebase emulators:exec --only firestore --project demo-gymbook "mocha --timeout 20000 --reporter spec test/"
+
+i  emulators: Starting emulators: firestore
+i  emulators: Detected demo project ID "demo-gymbook", emulated services will use a demo configuration and attempts to access non-emulated services for this project will fail.
+⚠  firestore: Cloud Firestore Emulator does not support multiple databases yet.
+⚠  firestore: Did not find a Cloud Firestore rules file specified in a firebase.json config file.
+⚠  firestore: The emulator will default to allowing all reads and writes. Learn more about this option: https://firebase.google.com/docs/emulator-suite/install_and_configure#security_rules_configuration.
+⚠  It appears you are running in a CI environment. You can avoid downloading the Firestore Emulator repeatedly by caching the /home/runner/.cache/firebase/emulators directory.
+i  firestore: downloading cloud-firestore-emulator-v1.22.0.jar...
+
+i  firestore: Firestore Emulator logging to firestore-debug.log
+✔  firestore: Firestore Emulator was started in standard edition.
+✔  firestore: Firestore Emulator UI websocket is running on 9150.
+i  Running script: mocha --timeout 20000 --reporter spec test/
+
+
+      Reglas cargadas: /home/runner/work/GymBook/GymBook/security/firestore-tests/baseline-test-mode.rules
+  Spoofing: sin sesión no hay acceso (T03)
+    1) [S1] un anónimo no puede leer el perfil de alice
+    2) [S2] un anónimo no puede crear rutinas
+    3) [S3] un anónimo no puede descargar todo el historial
+    4) [S4] mallory no puede poner en su perfil el correo de alice
+
+  Elevation of Privilege / IDOR: datos de otro usuario (T01)
+    5) [E1] mallory no puede leer la rutina de alice por su ID
+    6) [E2] mallory no puede listar todas las rutinas sin filtrar por su uid
+    7) [E3] mallory no puede consultar where(uid == alice)
+    8) [E4] mallory no puede editar la rutina de alice (updateRoutine)
+    9) [E5] mallory no puede borrar la rutina de alice (deleteRoutine)
+    10) [E6] mallory no puede crear una rutina a nombre de alice
+    11) [E7] mallory no puede leer el perfil de alice (edad, peso, estatura)
+    12) [E8] mallory no puede leer las sesiones de alice
+    13) [E9] mallory no puede sobrescribir el progreso de alice
+    14) [E10] mallory no puede leer el historial de series de alice
+    15) [E11] nadie puede escribir en el catálogo de ejercicios
+    16) [E12] mallory no puede "regalarse" la rutina de alice cambiando el uid
+
+  Tampering: validación de datos en el servidor (C04)
+    17) [T1] rechaza un título de rutina de más de 60 caracteres
+    18) [T2] rechaza un peso que no es número
+    19) [T3] rechaza campos extra en el perfil (p. ej. isAdmin)
+    20) [T4] rechaza una fecha de serie puesta por el cliente (backdating)
+    21) [T5] rechaza metas diarias fuera de rango
+    22) [T6] rechaza una rutina con 500 ejercicios (abuso de almacenamiento)
+
+  Repudiation: historial y auditoría
+    23) [R1] el historial de series no se puede reescribir
+    24) [R2] la bitácora de auditoría no se puede leer desde la app
+    25) [R3] la bitácora de auditoría no se puede borrar
+    26) [R4] no se puede registrar un evento a nombre de otro usuario
+
+  Funcionalidad legítima (no debe romperse)
+    ✔ [P1] alice crea, lee y edita su rutina
+    ✔ [P2] alice consulta sus rutinas con where(uid == alice)
+    ✔ [P3] alice hace borrado lógico de su rutina
+    ✔ [P4] alice guarda una serie y su último progreso
+    ✔ [P5] alice actualiza su perfil, metas y sesiones
+    ✔ [P6] alice registra un evento de auditoría con la hora del servidor
+    ✔ [P7] alice elimina su cuenta (borra todos sus datos)
+
+
+  7 passing (3s)
+  26 failing
+
+  1) Spoofing: sin sesión no hay acceso (T03)
+       [S1] un anónimo no puede leer el perfil de alice:
+     Error: Expected request to fail, but it succeeded.
+      at file:///home/runner/work/GymBook/GymBook/security/firestore-tests/node_modules/@firebase/rules-unit-testing/dist/esm/index.esm.js:572:31
+      at async Context.<anonymous> (file:///home/runner/work/GymBook/GymBook/security/firestore-tests/test/rules.test.mjs:108:5)
+
+  2) Spoofing: sin sesión no hay acceso (T03)
+       [S2] un anónimo no puede crear rutinas:
+     Error: Expected request to fail, but it succeeded.
+      at file:///home/runner/work/GymBook/GymBook/security/firestore-tests/node_modules/@firebase/rules-unit-testing/dist/esm/index.esm.js:572:31
+      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+      at async Context.<anonymous> (file:///home/runner/work/GymBook/GymBook/security/firestore-tests/test/rules.test.mjs:111:5)
+
+  3) Spoofing: sin sesión no hay acceso (T03)
+       [S3] un anónimo no puede descargar todo el historial:
+     Error: Expected request to fail, but it succeeded.
+      at file:///home/runner/work/GymBook/GymBook/security/firestore-tests/node_modules/@firebase/rules-unit-testing/dist/esm/index.esm.js:572:31
+      at async Context.<anonymous> (file:///home/runner/work/GymBook/GymBook/security/firestore-tests/test/rules.test.mjs:114:5)
+
+  4) Spoofing: sin sesión no hay acceso (T03)
+       [S4] mallory no puede poner en su perfil el correo de alice:
+     Error: Expected request to fail, but it succeeded.
+      at file:///home/runner/work/GymBook/GymBook/security/firestore-tests/node_modules/@firebase/rules-unit-testing/dist/esm/index.esm.js:572:31
+      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+      at async Context.<anonymous> (file:///home/runner/work/GymBook/GymBook/security/firestore-tests/test/rules.test.mjs:117:5)
+
+  5) Elevation of Privilege / IDOR: datos de otro usuario (T01)
+       [E1] mallory no puede leer la rutina de alice por su ID:
+     Error: Expected request to fail, but it succeeded.
+      at file:///home/runner/work/GymBook/GymBook/security/firestore-tests/node_modules/@firebase/rules-unit-testing/dist/esm/index.esm.js:572:31
+      at async Context.<anonymous> (file:///home/runner/work/GymBook/GymBook/security/firestore-tests/test/rules.test.mjs:125:5)
+
+  6) Elevation of Privilege / IDOR: datos de otro usuario (T01)
+       [E2] mallory no puede listar todas las rutinas sin filtrar por su uid:
+     Error: Expected request to fail, but it succeeded.
+      at file:///home/runner/work/GymBook/GymBook/security/firestore-tests/node_modules/@firebase/rules-unit-testing/dist/esm/index.esm.js:572:31
+      at async Context.<anonymous> (file:///home/runner/work/GymBook/GymBook/security/firestore-tests/test/rules.test.mjs:128:5)
+
+  7) Elevation of Privilege / IDOR: datos de otro usuario (T01)
+       [E3] mallory no puede consultar where(uid == alice):
+     Error: Expected request to fail, but it succeeded.
+      at file:///home/runner/work/GymBook/GymBook/security/firestore-tests/node_modules/@firebase/rules-unit-testing/dist/esm/index.esm.js:572:31
+      at async Context.<anonymous> (file:///home/runner/work/GymBook/GymBook/security/firestore-tests/test/rules.test.mjs:131:5)
+
+  8) Elevation of Privilege / IDOR: datos de otro usuario (T01)
+       [E4] mallory no puede editar la rutina de alice (updateRoutine):
+     Error: Expected request to fail, but it succeeded.
+      at file:///home/runner/work/GymBook/GymBook/security/firestore-tests/node_modules/@firebase/rules-unit-testing/dist/esm/index.esm.js:572:31
+      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+      at async Context.<anonymous> (file:///home/runner/work/GymBook/GymBook/security/firestore-tests/test/rules.test.mjs:135:5)
+
+  9) Elevation of Privilege / IDOR: datos de otro usuario (T01)
+       [E5] mallory no puede borrar la rutina de alice (deleteRoutine):
+     Error: Expected request to fail, but it succeeded.
+      at file:///home/runner/work/GymBook/GymBook/security/firestore-tests/node_modules/@firebase/rules-unit-testing/dist/esm/index.esm.js:572:31
+      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+      at async Context.<anonymous> (file:///home/runner/work/GymBook/GymBook/security/firestore-tests/test/rules.test.mjs:139:5)
+
+  10) Elevation of Privilege / IDOR: datos de otro usuario (T01)
+       [E6] mallory no puede crear una rutina a nombre de alice:
+     Error: Expected request to fail, but it succeeded.
+      at file:///home/runner/work/GymBook/GymBook/security/firestore-tests/node_modules/@firebase/rules-unit-testing/dist/esm/index.esm.js:572:31
+      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+      at async Context.<anonymous> (file:///home/runner/work/GymBook/GymBook/security/firestore-tests/test/rules.test.mjs:142:5)
+
+  11) Elevation of Privilege / IDOR: datos de otro usuario (T01)
+       [E7] mallory no puede leer el perfil de alice (edad, peso, estatura):
+     Error: Expected request to fail, but it succeeded.
+      at file:///home/runner/work/GymBook/GymBook/security/firestore-tests/node_modules/@firebase/rules-unit-testing/dist/esm/index.esm.js:572:31
+      at async Context.<anonymous> (file:///home/runner/work/GymBook/GymBook/security/firestore-tests/test/rules.test.mjs:145:5)
+
+  12) Elevation of Privilege / IDOR: datos de otro usuario (T01)
+       [E8] mallory no puede leer las sesiones de alice:
+     Error: Expected request to fail, but it succeeded.
+      at file:///home/runner/work/GymBook/GymBook/security/firestore-tests/node_modules/@firebase/rules-unit-testing/dist/esm/index.esm.js:572:31
+      at async Context.<anonymous> (file:///home/runner/work/GymBook/GymBook/security/firestore-tests/test/rules.test.mjs:148:5)
+
+  13) Elevation of Privilege / IDOR: datos de otro usuario (T01)
+       [E9] mallory no puede sobrescribir el progreso de alice:
+     Error: Expected request to fail, but it succeeded.
+      at file:///home/runner/work/GymBook/GymBook/security/firestore-tests/node_modules/@firebase/rules-unit-testing/dist/esm/index.esm.js:572:31
+      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+      at async Context.<anonymous> (file:///home/runner/work/GymBook/GymBook/security/firestore-tests/test/rules.test.mjs:151:5)
+
+  14) Elevation of Privilege / IDOR: datos de otro usuario (T01)
+       [E10] mallory no puede leer el historial de series de alice:
+     Error: Expected request to fail, but it succeeded.
+      at file:///home/runner/work/GymBook/GymBook/security/firestore-tests/node_modules/@firebase/rules-unit-testing/dist/esm/index.esm.js:572:31
+      at async Context.<anonymous> (file:///home/runner/work/GymBook/GymBook/security/firestore-tests/test/rules.test.mjs:157:5)
+
+  15) Elevation of Privilege / IDOR: datos de otro usuario (T01)
+       [E11] nadie puede escribir en el catálogo de ejercicios:
+     Error: Expected request to fail, but it succeeded.
+      at file:///home/runner/work/GymBook/GymBook/security/firestore-tests/node_modules/@firebase/rules-unit-testing/dist/esm/index.esm.js:572:31
+      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+      at async Context.<anonymous> (file:///home/runner/work/GymBook/GymBook/security/firestore-tests/test/rules.test.mjs:160:5)
+
+  16) Elevation of Privilege / IDOR: datos de otro usuario (T01)
+       [E12] mallory no puede "regalarse" la rutina de alice cambiando el uid:
+     Error: Expected request to fail, but it succeeded.
+      at file:///home/runner/work/GymBook/GymBook/security/firestore-tests/node_modules/@firebase/rules-unit-testing/dist/esm/index.esm.js:572:31
+      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+      at async Context.<anonymous> (file:///home/runner/work/GymBook/GymBook/security/firestore-tests/test/rules.test.mjs:163:5)
+
+  17) Tampering: validación de datos en el servidor (C04)
+       [T1] rechaza un título de rutina de más de 60 caracteres:
+     Error: Expected request to fail, but it succeeded.
+      at file:///home/runner/work/GymBook/GymBook/security/firestore-tests/node_modules/@firebase/rules-unit-testing/dist/esm/index.esm.js:572:31
+      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+      at async Context.<anonymous> (file:///home/runner/work/GymBook/GymBook/security/firestore-tests/test/rules.test.mjs:170:5)
+
+  18) Tampering: validación de datos en el servidor (C04)
+       [T2] rechaza un peso que no es número:
+     Error: Expected request to fail, but it succeeded.
+      at file:///home/runner/work/GymBook/GymBook/security/firestore-tests/node_modules/@firebase/rules-unit-testing/dist/esm/index.esm.js:572:31
+      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+      at async Context.<anonymous> (file:///home/runner/work/GymBook/GymBook/security/firestore-tests/test/rules.test.mjs:174:5)
+
+  19) Tampering: validación de datos en el servidor (C04)
+       [T3] rechaza campos extra en el perfil (p. ej. isAdmin):
+     Error: Expected request to fail, but it succeeded.
+      at file:///home/runner/work/GymBook/GymBook/security/firestore-tests/node_modules/@firebase/rules-unit-testing/dist/esm/index.esm.js:572:31
+      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+      at async Context.<anonymous> (file:///home/runner/work/GymBook/GymBook/security/firestore-tests/test/rules.test.mjs:178:5)
+
+  20) Tampering: validación de datos en el servidor (C04)
+       [T4] rechaza una fecha de serie puesta por el cliente (backdating):
+     Error: Expected request to fail, but it succeeded.
+      at file:///home/runner/work/GymBook/GymBook/security/firestore-tests/node_modules/@firebase/rules-unit-testing/dist/esm/index.esm.js:572:31
+      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+      at async Context.<anonymous> (file:///home/runner/work/GymBook/GymBook/security/firestore-tests/test/rules.test.mjs:181:5)
+
+  21) Tampering: validación de datos en el servidor (C04)
+       [T5] rechaza metas diarias fuera de rango:
+     Error: Expected request to fail, but it succeeded.
+      at file:///home/runner/work/GymBook/GymBook/security/firestore-tests/node_modules/@firebase/rules-unit-testing/dist/esm/index.esm.js:572:31
+      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+      at async Context.<anonymous> (file:///home/runner/work/GymBook/GymBook/security/firestore-tests/test/rules.test.mjs:185:5)
+
+  22) Tampering: validación de datos en el servidor (C04)
+       [T6] rechaza una rutina con 500 ejercicios (abuso de almacenamiento):
+     Error: Expected request to fail, but it succeeded.
+      at file:///home/runner/work/GymBook/GymBook/security/firestore-tests/node_modules/@firebase/rules-unit-testing/dist/esm/index.esm.js:572:31
+      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+      at async Context.<anonymous> (file:///home/runner/work/GymBook/GymBook/security/firestore-tests/test/rules.test.mjs:189:5)
+
+  23) Repudiation: historial y auditoría
+       [R1] el historial de series no se puede reescribir:
+     Error: Expected request to fail, but it succeeded.
+      at file:///home/runner/work/GymBook/GymBook/security/firestore-tests/node_modules/@firebase/rules-unit-testing/dist/esm/index.esm.js:572:31
+      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+      at async Context.<anonymous> (file:///home/runner/work/GymBook/GymBook/security/firestore-tests/test/rules.test.mjs:197:5)
+
+  24) Repudiation: historial y auditoría
+       [R2] la bitácora de auditoría no se puede leer desde la app:
+     Error: Expected request to fail, but it succeeded.
+      at file:///home/runner/work/GymBook/GymBook/security/firestore-tests/node_modules/@firebase/rules-unit-testing/dist/esm/index.esm.js:572:31
+      at async Context.<anonymous> (file:///home/runner/work/GymBook/GymBook/security/firestore-tests/test/rules.test.mjs:200:5)
+
+  25) Repudiation: historial y auditoría
+       [R3] la bitácora de auditoría no se puede borrar:
+     Error: Expected request to fail, but it succeeded.
+      at file:///home/runner/work/GymBook/GymBook/security/firestore-tests/node_modules/@firebase/rules-unit-testing/dist/esm/index.esm.js:572:31
+      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+      at async Context.<anonymous> (file:///home/runner/work/GymBook/GymBook/security/firestore-tests/test/rules.test.mjs:203:5)
+
+  26) Repudiation: historial y auditoría
+       [R4] no se puede registrar un evento a nombre de otro usuario:
+     Error: Expected request to fail, but it succeeded.
+      at file:///home/runner/work/GymBook/GymBook/security/firestore-tests/node_modules/@firebase/rules-unit-testing/dist/esm/index.esm.js:572:31
+      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+      at async Context.<anonymous> (file:///home/runner/work/GymBook/GymBook/security/firestore-tests/test/rules.test.mjs:206:5)
+
+
+
+⚠  Script exited unsuccessfully (code 26)
+i  emulators: Shutting down emulators.
+i  firestore: Stopping Firestore Emulator
+i  hub: Stopping emulator hub
+i  logging: Stopping Logging Emulator
+
+Error: Script "mocha --timeout 20000 --reporter spec test/" exited with code 26

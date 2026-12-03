@@ -20,7 +20,7 @@ Profesor: Mtro. Emilio Alberto Oropeza Zurita
 
 - **Arquitectura**: Flutter + Firebase Auth + Cloud Firestore. No hay API propia: **`firestore.rules` es la capa de autorización** y por eso es el centro del trabajo de seguridad.
 - **Amenazas**: 24 amenazas STRIDE con riesgo P×I; en el código original, dos eran críticas (IDOR y datos abiertos) y nueve altas.
-- **Pruebas**: Semgrep con 9 reglas propias encontró **31 hallazgos → 0** después de corregir. 33 pruebas de reglas en el emulador (ataques de T01 y T03 más casos legítimos), 16 pruebas unitarias, Gitleaks, OSV-Scanner.
+- **Pruebas**: Semgrep con 9 reglas propias encontró **31 hallazgos → 0** después de corregir. 33 pruebas de reglas en el emulador: con reglas abiertas **26 ataques tienen éxito**; con `firestore.rules`, **0**. 16 pruebas unitarias, Gitleaks y OSV-Scanner en verde.
 - **Correcciones**: 12 vulnerabilidades (V-01 a V-12), 11 corregidas en código y 1 de configuración en consola.
 - **Pipeline**: 7 jobs. Las compuertas de seguridad bloquean el build y el despliegue de reglas.
 - **Pentest**: 8 hallazgos (F-01 a F-08) con script reproducible contra el proyecto real.
@@ -49,8 +49,8 @@ GymBook/
 
 ## Pendientes antes de presentar
 
-1. Hacer *push* y dejar que corra el pipeline; descargar los artefactos `firestore-rules-report` y `semgrep-report`.
-2. Pegar la salida real de las pruebas de reglas en [04](04-pruebas-de-seguridad.md) §4.5.
+1. ~~Hacer *push* y dejar que corra el pipeline~~ ✅ PR #1: 6/6 jobs en verde.
+2. ~~Pegar la salida real de las pruebas de reglas~~ ✅ 7/26 antes, 33/0 después ([04](04-pruebas-de-seguridad.md) §4.5).
 3. Tomar captura de las reglas actuales en la consola de Firebase **antes** de desplegar.
 4. Correr el pentest antes y después de `firebase deploy --only firestore:rules` y pegar la salida en [07](07-pentest.md) §7.3.
 5. Probar la app completa en un celular después del despliegue (login, crear rutina, entrenar, borrar rutina, borrar cuenta).
