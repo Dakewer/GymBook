@@ -44,6 +44,9 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITLEAKS_CONFIG: .gitleaks.toml
+          # Los hallazgos van al resumen del job y al artefacto. No se
+          # comentan en el PR para no darle al token permiso de escritura.
+          GITLEAKS_ENABLE_COMMENTS: "false"
 
   sast:
     name: 2 · SAST (Semgrep)

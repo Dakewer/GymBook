@@ -14,4 +14,8 @@ description = "Configuración pública de Firebase"
 paths = [
   '''android/app/google-services\.json''',
   '''lib/firebase_options\.dart''',
+  # Evidencia del escaneo local con detect-secrets: solo contiene hashes
+  # SHA-1 ("hashed_secret") de las mismas keys públicas de arriba, no los
+  # valores. Gitleaks los confunde con API keys genéricas (falso positivo).
+  '''docs/evidencia/detect-secrets-antes\.json''',
 ]
