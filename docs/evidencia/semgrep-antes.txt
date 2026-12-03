@@ -1,0 +1,202 @@
+                    
+                    
+┌──────────────────┐
+│ 31 Code Findings │
+└──────────────────┘
+                                
+    android/app/build.gradle.kts
+    ❯❱ home.user.repo.GymBook.security.semgrep.gymbook-release-firmado-con-debug
+          ❰❰ Blocking ❱❱
+          El build de release se firma con la llave de debug. Cualquiera con la llave pública de debug de
+          Android puede firmar una versión alterada de la app. [STRIDE: Tampering]                       
+                                                                                                         
+           39┆ signingConfig = signingConfigs.getByName("debug")
+                                            
+    android/app/src/main/AndroidManifest.xml
+    ❯❱ home.user.repo.GymBook.security.semgrep.gymbook-android-allowbackup
+          ❰❰ Blocking ❱❱
+          android:allowBackup no está en "false". Un respaldo ADB o de la nube puede extraer la sesión de
+          Firebase y los datos locales. [STRIDE: Information Disclosure]                                 
+                                                                                                         
+            2┆ <application
+            3┆     android:label="gymbook"
+            4┆     android:name="${applicationName}"
+            5┆     android:icon="@mipmap/ic_launcher">
+                                          
+    lib/screens/active_workout_screen.dart
+   ❯❯❱ home.user.repo.GymBook.security.semgrep.gymbook-uid-por-defecto
+          ❰❰ Blocking ❱❱
+          Se usa un uid por defecto cuando no hay sesión. Los datos se escribirían bajo una identidad
+          compartida ('guest') que cualquiera puede leer. Exige un usuario autenticado               
+          (AuthGuard.requireUid()). [STRIDE: Spoofing / Elevation of Privilege]                      
+                                                                                                     
+           74┆ final uid = FirebaseAuth.instance.currentUser?.uid ?? 'guest';
+            ⋮┆----------------------------------------
+          234┆ final uid = FirebaseAuth.instance.currentUser?.uid ?? 'guest';
+                                          
+    lib/screens/create_routine_screen.dart
+   ❯❯❱ home.user.repo.GymBook.security.semgrep.gymbook-uid-por-defecto
+          ❰❰ Blocking ❱❱
+          Se usa un uid por defecto cuando no hay sesión. Los datos se escribirían bajo una identidad
+          compartida ('guest') que cualquiera puede leer. Exige un usuario autenticado               
+          (AuthGuard.requireUid()). [STRIDE: Spoofing / Elevation of Privilege]                      
+                                                                                                     
+           63┆ final uid = FirebaseAuth.instance.currentUser?.uid ?? 'guest';
+                                 
+    lib/screens/login_screen.dart
+    ❯❱ home.user.repo.GymBook.security.semgrep.gymbook-enumeracion-de-usuarios
+          ❰❰ Blocking ❱❱
+          El mensaje de error depende de si el correo existe ('user-not-found', 'email-already-in-use'). Esto
+          permite enumerar cuentas. Usa un mensaje genérico. [STRIDE: Information Disclosure]                
+                                                                                                             
+           57┆ if (e.code == 'user-not-found') {
+            ⋮┆----------------------------------------
+           59┆ } else if (e.code == 'wrong-password') {
+                                   
+    lib/screens/profile_screen.dart
+    ❯❱ home.user.repo.GymBook.security.semgrep.gymbook-print-en-produccion
+          ❰❰ Blocking ❱❱
+          print() deja información (errores de Firestore, IDs, rutas) en el log del dispositivo, incluso en
+          builds de release. Usa AppLog (lib/utils/app_log.dart), que solo escribe en modo debug. [STRIDE: 
+          Information Disclosure]                                                                          
+                                                                                                           
+           41┆ print('Error al guardar la foto: $e');
+                                    
+    lib/screens/register_screen.dart
+    ❯❱ home.user.repo.GymBook.security.semgrep.gymbook-password-debil
+          ❰❰ Blocking ❱❱
+          La política de contraseña acepta menos de 8 caracteres. Usa Validators.password() (mínimo 8, letras
+          y números). [STRIDE: Spoofing]                                                                     
+                                                                                                             
+           42┆ if (password.length < 6) {
+   
+    ❯❱ home.user.repo.GymBook.security.semgrep.gymbook-enumeracion-de-usuarios
+          ❰❰ Blocking ❱❱
+          El mensaje de error depende de si el correo existe ('user-not-found', 'email-already-in-use'). Esto
+          permite enumerar cuentas. Usa un mensaje genérico. [STRIDE: Information Disclosure]                
+                                                                                                             
+           70┆ if (e.code == 'email-already-in-use') {
+                                    
+    lib/screens/routines_screen.dart
+   ❯❯❱ home.user.repo.GymBook.security.semgrep.gymbook-uid-por-defecto
+          ❰❰ Blocking ❱❱
+          Se usa un uid por defecto cuando no hay sesión. Los datos se escribirían bajo una identidad
+          compartida ('guest') que cualquiera puede leer. Exige un usuario autenticado               
+          (AuthGuard.requireUid()). [STRIDE: Spoofing / Elevation of Privilege]                      
+                                                                                                     
+           39┆ final uid = FirebaseAuth.instance.currentUser?.uid ?? 'guest';
+   
+    ❯❱ home.user.repo.GymBook.security.semgrep.gymbook-error-crudo-en-ui
+          ❰❰ Blocking ❱❱
+          Se muestra el error crudo de Firestore al usuario. Puede revelar rutas de colecciones, IDs o
+          detalles de las reglas. Muestra un mensaje genérico. [STRIDE: Information Disclosure]       
+                                                                                                      
+          152┆ 'Error al cargar rutinas: ${snapshot.error}',
+                                       
+    lib/services/firestore_service.dart
+    ❯❱ home.user.repo.GymBook.security.semgrep.gymbook-print-en-produccion
+          ❰❰ Blocking ❱❱
+          print() deja información (errores de Firestore, IDs, rutas) en el log del dispositivo, incluso en
+          builds de release. Usa AppLog (lib/utils/app_log.dart), que solo escribe en modo debug. [STRIDE: 
+          Information Disclosure]                                                                          
+                                                                                                           
+           28┆ .then((value) => print('Rutina agregada correctamente'))
+            ⋮┆----------------------------------------
+           29┆ .catchError((error) => print('Error al agregar rutina: $error'));
+   
+    ❯❱ home.user.repo.GymBook.security.semgrep.gymbook-escritura-por-id-sin-dueno
+          ❰❰ Blocking ❱❱
+          Se modifica o borra un documento solo por su ID, sin comprobar el dueño. Verifica la propiedad antes
+          de escribir; firestore.rules debe hacer cumplir resource.data.uid == request.auth.uid. [STRIDE:     
+          Elevation of Privilege / IDOR]                                                                      
+                                                                                                              
+           41┆ return rutinas
+           42┆     .doc(routineId)
+           43┆     .update({
+           44┆   'title': title,
+           45┆   'exerciseIds': exerciseIds,
+           46┆ })
+   
+    ❯❱ home.user.repo.GymBook.security.semgrep.gymbook-print-en-produccion
+          ❰❰ Blocking ❱❱
+          print() deja información (errores de Firestore, IDs, rutas) en el log del dispositivo, incluso en
+          builds de release. Usa AppLog (lib/utils/app_log.dart), que solo escribe en modo debug. [STRIDE: 
+          Information Disclosure]                                                                          
+                                                                                                           
+           47┆ .then((value) => print('Rutina actualizada correctamente'))
+            ⋮┆----------------------------------------
+           48┆ .catchError((error) => print('Error al actualizar rutina: $error'));
+   
+    ❯❱ home.user.repo.GymBook.security.semgrep.gymbook-escritura-por-id-sin-dueno
+          ❰❰ Blocking ❱❱
+          Se modifica o borra un documento solo por su ID, sin comprobar el dueño. Verifica la propiedad antes
+          de escribir; firestore.rules debe hacer cumplir resource.data.uid == request.auth.uid. [STRIDE:     
+          Elevation of Privilege / IDOR]                                                                      
+                                                                                                              
+           54┆ return rutinas
+           55┆     .doc(routineId)
+           56┆     .delete()
+   
+    ❯❱ home.user.repo.GymBook.security.semgrep.gymbook-print-en-produccion
+          ❰❰ Blocking ❱❱
+          print() deja información (errores de Firestore, IDs, rutas) en el log del dispositivo, incluso en
+          builds de release. Usa AppLog (lib/utils/app_log.dart), que solo escribe en modo debug. [STRIDE: 
+          Information Disclosure]                                                                          
+                                                                                                           
+           57┆ .then((value) => print('Rutina eliminada correctamente'))
+            ⋮┆----------------------------------------
+           58┆ .catchError((error) => print('Error al eliminar rutina: $error'));
+            ⋮┆----------------------------------------
+           89┆ .then((value) => print('Serie guardada en historial'))
+            ⋮┆----------------------------------------
+           90┆ .catchError((error) => print('Error al guardar en historial: $error'));
+            ⋮┆----------------------------------------
+          107┆ .then((value) => print('Progreso de ejercicio actualizado'))
+            ⋮┆----------------------------------------
+          108┆ .catchError((error) => print('Error al actualizar progreso: $error'));
+                                      
+    lib/services/progress_service.dart
+    ❯❱ home.user.repo.GymBook.security.semgrep.gymbook-print-en-produccion
+          ❰❰ Blocking ❱❱
+          print() deja información (errores de Firestore, IDs, rutas) en el log del dispositivo, incluso en
+          builds de release. Usa AppLog (lib/utils/app_log.dart), que solo escribe en modo debug. [STRIDE: 
+          Information Disclosure]                                                                          
+                                                                                                           
+           69┆ print('Error al escuchar sesiones de Firestore: $error');
+            ⋮┆----------------------------------------
+           91┆ print('Error al escuchar metas de Firestore: $error');
+            ⋮┆----------------------------------------
+          136┆ print('Error al guardar dailyGoals en Firestore: $e');
+            ⋮┆----------------------------------------
+          155┆ print('Error al guardar sesión en Firestore: $e');
+   
+    ❯❱ home.user.repo.GymBook.security.semgrep.gymbook-escritura-por-id-sin-dueno
+          ❰❰ Blocking ❱❱
+          Se modifica o borra un documento solo por su ID, sin comprobar el dueño. Verifica la propiedad antes
+          de escribir; firestore.rules debe hacer cumplir resource.data.uid == request.auth.uid. [STRIDE:     
+          Elevation of Privilege / IDOR]                                                                      
+                                                                                                              
+          175┆ await _firestore
+          176┆     .collection('users')
+          177┆     .doc(uid)
+          178┆     .collection('sessions')
+          179┆     .doc(sessionId)
+          180┆     .delete();
+   
+    ❯❱ home.user.repo.GymBook.security.semgrep.gymbook-print-en-produccion
+          ❰❰ Blocking ❱❱
+          print() deja información (errores de Firestore, IDs, rutas) en el log del dispositivo, incluso en
+          builds de release. Usa AppLog (lib/utils/app_log.dart), que solo escribe en modo debug. [STRIDE: 
+          Information Disclosure]                                                                          
+                                                                                                           
+          183┆ print('Error al eliminar sesión en Firestore: $e');
+                                  
+    lib/services/user_service.dart
+    ❯❱ home.user.repo.GymBook.security.semgrep.gymbook-print-en-produccion
+          ❰❰ Blocking ❱❱
+          print() deja información (errores de Firestore, IDs, rutas) en el log del dispositivo, incluso en
+          builds de release. Usa AppLog (lib/utils/app_log.dart), que solo escribe en modo debug. [STRIDE: 
+          Information Disclosure]                                                                          
+                                                                                                           
+           15┆ print('No se pudo obtener el token: $e');
+
