@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Solo HTTPS (control C01). Bloquea cualquier conexión HTTP en claro y
+  confía únicamente en las CA del sistema, no en las que instale el usuario
+  (evita que un proxy MITM con CA instalada lea el tráfico en release).
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>
