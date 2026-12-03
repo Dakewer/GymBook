@@ -1,0 +1,17 @@
+# Configuración de Gitleaks para GymBook.
+title = "GymBook gitleaks config"
+
+[extend]
+useDefault = true
+
+# Las API keys de cliente de Firebase (AIza...) en google-services.json y
+# firebase_options.dart NO son secretos: identifican el proyecto y van dentro
+# de la app. La protección real son firestore.rules, las restricciones de la
+# key en Google Cloud Console y App Check (docs/05, V-11).
+# Solo se permiten en estos dos archivos; en cualquier otro lugar sí fallan.
+[allowlist]
+description = "Configuración pública de Firebase"
+paths = [
+  '''android/app/google-services\.json''',
+  '''lib/firebase_options\.dart''',
+]
