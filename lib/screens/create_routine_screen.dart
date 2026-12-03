@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:gymbook/data/dummy_data.dart';
 import 'package:gymbook/models/exercise.dart';
 import 'package:gymbook/models/routine.dart';
-import 'package:firebase_auth/firebase_auth.dart';
+import 'package:gymbook/utils/validators.dart';
 import 'package:gymbook/services/firestore_service.dart';
 
 class CreateRoutineScreen extends StatefulWidget {
@@ -45,39 +45,36 @@ class _CreateRoutineScreenState extends State<CreateRoutineScreen> {
 
   Future<void> _saveRoutine() async {
     final routineName = _nameController.text.trim();
-
-    if (routineName.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Por favor escribe un nombre para la rutina.')),
-      );
-      return;
-    }
-
-    if (_selectedExercises.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Selecciona al menos un ejercicio.')),
-      );
-      return;
-    }
-
-    final uid = FirebaseAuth.instance.currentUser?.uid ?? 'guest';
     final exerciseIds = _selectedExercises.map((e) => e.id).toList();
 
-    if (widget.routineToEdit != null) {
-      await updateRoutine(widget.routineToEdit!.id, routineName, exerciseIds);
-      if (!mounted) return;
+    // Misma validación que firestore.rules (título 1-60, 1-30 ejercicios).
+    final error = Validators.routineTitle(routineName) ??
+        Validators.exerciseCount(exerciseIds.length);
+    if (error != null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Rutina actualizada correctamente.')),
+        SnackBar(content: Text(error)),
       );
-    } else {
-      await addRoutine(uid, routineName, exerciseIds);
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Rutina guardada en Firebase.')),
-      );
+      return;
     }
 
-    Navigator.pop(context);
+    final isEditing = widget.routineToEdit != null;
+    // El dueño lo pone el servicio a partir de la sesión; aquí ya no se
+    // manda ningún uid.
+    final ok = isEditing
+        ? await updateRoutine(widget.routineToEdit!.id, routineName, exerciseIds)
+        : await addRoutine(routineName, exerciseIds);
+
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(!ok
+            ? 'No se pudo guardar la rutina. Intenta de nuevo.'
+            : isEditing
+                ? 'Rutina actualizada correctamente.'
+                : 'Rutina guardada.'),
+      ),
+    );
+    if (ok) Navigator.pop(context);
   }
 
   @override
@@ -104,6 +101,7 @@ class _CreateRoutineScreenState extends State<CreateRoutineScreen> {
                 padding: const EdgeInsets.all(16.0),
                 child: TextField(
                   controller: _nameController,
+                  maxLength: Validators.maxRoutineTitle,
                   decoration: const InputDecoration(
                     labelText: 'Nombre de la rutina',
                     hintText: 'Ej. Día de Hombro y Abdomen',

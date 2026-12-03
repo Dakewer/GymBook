@@ -4,6 +4,8 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:gymbook/main.dart';
+import 'package:gymbook/utils/app_log.dart';
+import 'package:gymbook/utils/auth_guard.dart';
 
 // Guarda al usuario en Firestore  junto con el token del celular
 Future<void> guardarUsuario(User user, String nombre) async {
@@ -12,15 +14,16 @@ Future<void> guardarUsuario(User user, String nombre) async {
   try {
     token = await FirebaseMessaging.instance.getToken() ?? '';
   } catch (e) {
-    print('No se pudo obtener el token: $e');
+    AppLog.e('No se pudo obtener el token de notificaciones', e);
   }
 
   // merge true para no borrar lo que ya tenga
   await FirebaseFirestore.instance.collection('users').doc(user.uid).set({
-    'nombre': nombre,
+    // Límite igual al de firestore.rules
+    'nombre': nombre.trim().length > 100 ? nombre.trim().substring(0, 100) : nombre.trim(),
     'correo': user.email ?? '',
     'token': token,
-    'ultimoAcceso': Timestamp.now(),
+    'ultimoAcceso': FieldValue.serverTimestamp(),
   }, SetOptions(merge: true));
 
   // Traemos el apodo que tenga guardado para mostrarlo en la app
@@ -34,13 +37,13 @@ Future<void> guardarUsuario(User user, String nombre) async {
 
 // Guarda el apodo del usuario en Firestore
 Future<void> guardarApodo(String apodo) async {
-  final uid = FirebaseAuth.instance.currentUser!.uid;
+  final uid = AuthGuard.requireUid();
   await FirebaseFirestore.instance.collection('users').doc(uid).update({'apodo': apodo});
 }
 
 // Copia la foto a la carpeta de la app para que no se pierda y guarda la ruta en Firestore
 Future<String> guardarFoto(String rutaGaleria) async {
-  final uid = FirebaseAuth.instance.currentUser!.uid;
+  final uid = AuthGuard.requireUid();
   final carpeta = await getApplicationDocumentsDirectory();
 
   // Le ponemos la hora al nombre para que no se quede la foto vieja
@@ -53,7 +56,21 @@ Future<String> guardarFoto(String rutaGaleria) async {
 
 // Borra las rutinas, los datos y la cuenta del usuario
 Future<void> eliminarCuenta() async {
-  final user = FirebaseAuth.instance.currentUser!;
+  final user = FirebaseAuth.instance.currentUser;
+  if (user == null) throw NotAuthenticatedException();
+
+  // Queda constancia en la bitácora (solo uid, acción y hora; sin datos
+  // personales). La bitácora no se borra con la cuenta.
+  try {
+    await FirebaseFirestore.instance.collection('auditoria').add({
+      'uid': user.uid,
+      'accion': 'cuenta_borrar',
+      'recurso': user.uid,
+      'fecha': FieldValue.serverTimestamp(),
+    });
+  } catch (e) {
+    AppLog.e('No se pudo registrar auditoría', e);
+  }
 
   // Borramos sus rutinas
   final rutinas = await FirebaseFirestore.instance

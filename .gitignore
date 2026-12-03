@@ -56,3 +56,12 @@ macos/Flutter/GeneratedPluginRegistrant.swift
 
 # Lock file
 pubspec.lock
+
+# Secretos de firma (nunca al repositorio)
+android/key.properties
+*.jks
+*.keystore
+
+# Pruebas de seguridad
+security/firestore-tests/node_modules/
+security/reports/

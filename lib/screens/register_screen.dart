@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:gymbook/utils/app_log.dart';
+import 'package:gymbook/utils/validators.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:gymbook/screens/routines_screen.dart';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:gymbook/services/user_service.dart';
 
 class RegisterScreen extends StatefulWidget {
@@ -30,20 +31,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   Future<void> _register() async {
     final email = _emailController.text.trim();
-    final password = _passwordController.text.trim();
+    // La contraseña no se recorta: un espacio es parte del secreto.
+    final password = _passwordController.text;
 
-    if (email.isEmpty || password.isEmpty) {
+    // Política: mínimo 8 caracteres con letras y números (CWE-521).
+    final error = Validators.email(email) ?? Validators.password(password);
+    if (error != null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Por favor ingresa correo y contraseña.')),
-      );
-      return;
-    }
-
-    if (password.length < 6) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('La contraseña debe tener al menos 6 caracteres.'),
-        ),
+        SnackBar(content: Text(error)),
       );
       return;
     }
@@ -66,11 +61,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
             (route) => false,
       );
     } on FirebaseAuthException catch (e) {
-      String message = 'Error al crear la cuenta.';
-      if (e.code == 'email-already-in-use') {
-        message = 'Este correo ya está registrado en la plataforma.';
-      } else if (e.code == 'weak-password') {
+      // No confirmamos si el correo ya está registrado (CWE-204).
+      String message =
+          'No se pudo crear la cuenta. Si ya tienes una, inicia sesión.';
+      if (e.code == 'weak-password') {
         message = 'La contraseña es muy débil.';
+      } else if (e.code == 'too-many-requests') {
+        message = 'Demasiados intentos. Espera unos minutos e inténtalo de nuevo.';
       }
 
       if (mounted) {
@@ -113,9 +110,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
             (route) => false,
       );
     } catch (e) {
+      AppLog.e('Google sign-up', e);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error al conectar con Google: $e')),
+          const SnackBar(content: Text('No se pudo iniciar sesión con Google.')),
         );
       }
     } finally {

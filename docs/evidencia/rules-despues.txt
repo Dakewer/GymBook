@@ -1,0 +1,100 @@
+
+> test
+> firebase emulators:exec --only firestore --project demo-gymbook "mocha --timeout 20000 --reporter spec test/"
+
+i  emulators: Starting emulators: firestore
+i  emulators: Detected demo project ID "demo-gymbook", emulated services will use a demo configuration and attempts to access non-emulated services for this project will fail.
+⚠  firestore: Cloud Firestore Emulator does not support multiple databases yet.
+⚠  firestore: Did not find a Cloud Firestore rules file specified in a firebase.json config file.
+⚠  firestore: The emulator will default to allowing all reads and writes. Learn more about this option: https://firebase.google.com/docs/emulator-suite/install_and_configure#security_rules_configuration.
+i  firestore: Firestore Emulator logging to firestore-debug.log
+✔  firestore: Firestore Emulator was started in standard edition.
+✔  firestore: Firestore Emulator UI websocket is running on 9150.
+i  Running script: mocha --timeout 20000 --reporter spec test/
+
+
+      Reglas cargadas: /home/runner/work/GymBook/GymBook/firestore.rules
+  Spoofing: sin sesión no hay acceso (T03)
+    ✔ [S1] un anónimo no puede leer el perfil de alice (198ms)
+[2026-12-03T05:59:22.263Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC 'Write' stream 0x6681b4d5 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+false for 'create' @ L115
+    ✔ [S2] un anónimo no puede crear rutinas (49ms)
+    ✔ [S3] un anónimo no puede descargar todo el historial (46ms)
+[2026-12-03T05:59:22.440Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC 'Write' stream 0x6681b4d9 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+false for 'create' @ L67, false for 'update' @ L67
+    ✔ [S4] mallory no puede poner en su perfil el correo de alice (39ms)
+
+  Elevation of Privilege / IDOR: datos de otro usuario (T01)
+    ✔ [E1] mallory no puede leer la rutina de alice por su ID (58ms)
+    ✔ [E2] mallory no puede listar todas las rutinas sin filtrar por su uid
+    ✔ [E3] mallory no puede consultar where(uid == alice)
+[2026-12-03T05:59:22.741Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC 'Write' stream 0x6681b4e1 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+evaluation error at L121:24 for 'update' @ L121, false for 'update' @ L121
+    ✔ [E4] mallory no puede editar la rutina de alice (updateRoutine)
+[2026-12-03T05:59:22.799Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC 'Write' stream 0x6681b4e3 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+evaluation error at L128:24 for 'delete' @ L128, false for 'delete' @ L128
+    ✔ [E5] mallory no puede borrar la rutina de alice (deleteRoutine)
+[2026-12-03T05:59:22.860Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC 'Write' stream 0x6681b4e5 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+evaluation error at L115:24 for 'create' @ L115, false for 'create' @ L115
+    ✔ [E6] mallory no puede crear una rutina a nombre de alice
+    ✔ [E7] mallory no puede leer el perfil de alice (edad, peso, estatura)
+    ✔ [E8] mallory no puede leer las sesiones de alice
+[2026-12-03T05:59:23.046Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC 'Write' stream 0x6681b4eb error. Code: 7 Message: 7 PERMISSION_DENIED: 
+evaluation error at L167:32 for 'create' @ L167, evaluation error at L167:32 for 'update' @ L167, false for 'update' @ L167
+    ✔ [E9] mallory no puede sobrescribir el progreso de alice
+    ✔ [E10] mallory no puede leer el historial de series de alice
+[2026-12-03T05:59:23.144Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC 'Write' stream 0x6681b4ef error. Code: 7 Message: 7 PERMISSION_DENIED: No matching allow statements
+    ✔ [E11] nadie puede escribir en el catálogo de ejercicios
+[2026-12-03T05:59:23.194Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC 'Write' stream 0x6681b4f1 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+evaluation error at L121:24 for 'update' @ L121, false for 'update' @ L121
+    ✔ [E12] mallory no puede "regalarse" la rutina de alice cambiando el uid
+
+  Tampering: validación de datos en el servidor (C04)
+[2026-12-03T05:59:23.245Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC 'Write' stream 0x6681b4f3 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+evaluation error at L115:24 for 'create' @ L115, false for 'create' @ L115
+    ✔ [T1] rechaza un título de rutina de más de 60 caracteres
+[2026-12-03T05:59:23.299Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC 'Write' stream 0x6681b4f5 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+evaluation error at L147:24 for 'create' @ L147, false for 'create' @ L147
+    ✔ [T2] rechaza un peso que no es número
+[2026-12-03T05:59:23.363Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC 'Write' stream 0x6681b4f7 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+evaluation error at L67:32 for 'update' @ L67, false for 'update' @ L67
+    ✔ [T3] rechaza campos extra en el perfil (p. ej. isAdmin)
+[2026-12-03T05:59:23.413Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC 'Write' stream 0x6681b4f9 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+false for 'create' @ L147
+    ✔ [T4] rechaza una fecha de serie puesta por el cliente (backdating)
+[2026-12-03T05:59:23.469Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC 'Write' stream 0x6681b4fb error. Code: 7 Message: 7 PERMISSION_DENIED: 
+evaluation error at L67:32 for 'update' @ L67, false for 'update' @ L67
+    ✔ [T5] rechaza metas diarias fuera de rango
+[2026-12-03T05:59:23.530Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC 'Write' stream 0x6681b4fd error. Code: 7 Message: 7 PERMISSION_DENIED: 
+evaluation error at L115:24 for 'create' @ L115, false for 'create' @ L115
+    ✔ [T6] rechaza una rutina con 500 ejercicios (abuso de almacenamiento)
+
+  Repudiation: historial y auditoría
+[2026-12-03T05:59:23.581Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC 'Write' stream 0x6681b4ff error. Code: 7 Message: 7 PERMISSION_DENIED: 
+false for 'update' @ L146
+    ✔ [R1] el historial de series no se puede reescribir
+    ✔ [R2] la bitácora de auditoría no se puede leer desde la app
+[2026-12-03T05:59:23.683Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC 'Write' stream 0x6681b503 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+false for 'delete' @ L194
+    ✔ [R3] la bitácora de auditoría no se puede borrar
+[2026-12-03T05:59:23.735Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC 'Write' stream 0x6681b505 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+evaluation error at L188:24 for 'create' @ L188, false for 'create' @ L188
+    ✔ [R4] no se puede registrar un evento a nombre de otro usuario
+
+  Funcionalidad legítima (no debe romperse)
+    ✔ [P1] alice crea, lee y edita su rutina (73ms)
+    ✔ [P2] alice consulta sus rutinas con where(uid == alice) (46ms)
+    ✔ [P3] alice hace borrado lógico de su rutina
+    ✔ [P4] alice guarda una serie y su último progreso (45ms)
+    ✔ [P5] alice actualiza su perfil, metas y sesiones (52ms)
+    ✔ [P6] alice registra un evento de auditoría con la hora del servidor
+    ✔ [P7] alice elimina su cuenta (borra todos sus datos)
+
+
+  33 passing (3s)
+
+✔  Script exited successfully (code 0)
+i  emulators: Shutting down emulators.
+i  firestore: Stopping Firestore Emulator
+i  hub: Stopping emulator hub
+i  logging: Stopping Logging Emulator

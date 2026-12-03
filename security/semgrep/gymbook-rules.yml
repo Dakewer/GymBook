@@ -1,0 +1,135 @@
+rules:
+  # ---------------------------------------------------------------
+  # Reglas SAST propias para GymBook (Flutter + Firebase).
+  # Cada regla está ligada a una amenaza del modelo STRIDE (docs/03).
+  # ---------------------------------------------------------------
+
+  - id: gymbook-print-en-produccion
+    languages: [dart]
+    severity: WARNING
+    message: >-
+      print() deja información (errores de Firestore, IDs, rutas) en el log del
+      dispositivo, incluso en builds de release. Usa AppLog (lib/utils/app_log.dart),
+      que solo escribe en modo debug. [STRIDE: Information Disclosure]
+    metadata:
+      cwe: "CWE-532: Insertion of Sensitive Information into Log File"
+      owasp-masvs: "MASVS-STORAGE-2"
+    pattern: print(...)
+    paths:
+      include: ["lib/"]
+
+  - id: gymbook-uid-por-defecto
+    languages: [dart]
+    severity: ERROR
+    message: >-
+      Se usa un uid por defecto cuando no hay sesión. Los datos se escribirían bajo
+      una identidad compartida ('guest') que cualquiera puede leer. Exige un usuario
+      autenticado (AuthGuard.requireUid()). [STRIDE: Spoofing / Elevation of Privilege]
+    metadata:
+      cwe: "CWE-287: Improper Authentication"
+    pattern-either:
+      - pattern: $X.currentUser?.uid ?? "..."
+      - pattern: FirebaseAuth.instance.currentUser?.uid ?? "..."
+
+  - id: gymbook-enumeracion-de-usuarios
+    languages: [dart]
+    severity: WARNING
+    message: >-
+      El mensaje de error depende de si el correo existe ('user-not-found',
+      'email-already-in-use'). Esto permite enumerar cuentas. Usa un mensaje genérico.
+      [STRIDE: Information Disclosure]
+    metadata:
+      cwe: "CWE-204: Observable Response Discrepancy"
+    pattern-either:
+      - pattern: $E.code == 'user-not-found'
+      - pattern: $E.code == 'wrong-password'
+      - pattern: $E.code == 'email-already-in-use'
+
+  - id: gymbook-error-crudo-en-ui
+    languages: [dart]
+    severity: WARNING
+    message: >-
+      Se muestra el error crudo de Firestore al usuario. Puede revelar rutas de
+      colecciones, IDs o detalles de las reglas. Muestra un mensaje genérico.
+      [STRIDE: Information Disclosure]
+    metadata:
+      cwe: "CWE-209: Generation of Error Message Containing Sensitive Information"
+    pattern-regex: \$\{snapshot\.error\}
+
+  - id: gymbook-password-debil
+    languages: [dart]
+    severity: WARNING
+    message: >-
+      La política de contraseña acepta menos de 8 caracteres. Usa Validators.password()
+      (mínimo 8, letras y números). [STRIDE: Spoofing]
+    metadata:
+      cwe: "CWE-521: Weak Password Requirements"
+    pattern-regex: password\.length\s*<\s*[0-7]\b
+
+  - id: gymbook-escritura-por-id-sin-dueno
+    languages: [dart]
+    severity: WARNING
+    message: >-
+      Se modifica o borra un documento solo por su ID, sin comprobar el dueño.
+      Verifica la propiedad antes de escribir; firestore.rules debe hacer cumplir
+      resource.data.uid == request.auth.uid. [STRIDE: Elevation of Privilege / IDOR]
+    metadata:
+      cwe: "CWE-639: Authorization Bypass Through User-Controlled Key"
+      owasp-api: "API1:2023 Broken Object Level Authorization"
+    patterns:
+      - pattern-either:
+          - pattern: $COL.doc($ID).delete()
+          - pattern: $COL.doc($ID).update(...)
+      - pattern-not-inside: |
+          $T $F(...) {
+            ...
+            _assertOwner(...);
+            ...
+          }
+      - pattern-not-inside: |
+          $T $F(...) async {
+            ...
+            await _assertOwner(...);
+            ...
+          }
+    paths:
+      exclude: ["lib/services/user_service.dart"]
+
+  - id: gymbook-url-http
+    languages: [generic]
+    severity: ERROR
+    message: "URL sin TLS. Todo el tráfico debe ir por HTTPS. [STRIDE: Tampering / Information Disclosure]"
+    metadata:
+      cwe: "CWE-319: Cleartext Transmission of Sensitive Information"
+    pattern-regex: '"http://(?!localhost|127\.0\.0\.1|10\.0\.2\.2|schemas\.android\.com)[^"]+"'
+    paths:
+      include: ["lib/", "android/app/src/main/"]
+
+  - id: gymbook-android-allowbackup
+    languages: [generic]
+    severity: WARNING
+    message: >-
+      android:allowBackup no está en "false". Un respaldo ADB o de la nube puede
+      extraer la sesión de Firebase y los datos locales. [STRIDE: Information Disclosure]
+    metadata:
+      cwe: "CWE-530: Exposure of Backup File to an Unauthorized Control Sphere"
+      owasp-masvs: "MASVS-STORAGE-2"
+    patterns:
+      - pattern-regex: <application[^>]*>
+      - pattern-not-regex: android:allowBackup="false"
+    paths:
+      include: ["AndroidManifest.xml"]
+      exclude: ["android/app/src/debug/", "android/app/src/profile/"]
+
+  - id: gymbook-release-firmado-con-debug
+    languages: [generic]
+    severity: WARNING
+    message: >-
+      El build de release se firma con la llave de debug. Cualquiera con la llave
+      pública de debug de Android puede firmar una versión alterada de la app.
+      [STRIDE: Tampering]
+    metadata:
+      cwe: "CWE-321: Use of Hard-coded Cryptographic Key"
+    pattern-regex: signingConfig\s*=\s*signingConfigs\.getByName\("debug"\)
+    paths:
+      include: ["build.gradle.kts"]

@@ -4,6 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../models/workout_session.dart';
 import '../models/daily_goals.dart';
+import '../utils/app_log.dart';
 
 class ProgressService extends ChangeNotifier {
   // Instancia única (Singleton)
@@ -65,9 +66,7 @@ class ProgressService extends ChangeNotifier {
         notifyListeners();
       },
       onError: (error) {
-        if (kDebugMode) {
-          print('Error al escuchar sesiones de Firestore: $error');
-        }
+        AppLog.e('Error al escuchar sesiones de Firestore', error);
       },
     );
 
@@ -87,9 +86,7 @@ class ProgressService extends ChangeNotifier {
         }
       },
       onError: (error) {
-        if (kDebugMode) {
-          print('Error al escuchar metas de Firestore: $error');
-        }
+        AppLog.e('Error al escuchar metas de Firestore', error);
       },
     );
   }
@@ -132,9 +129,7 @@ class ProgressService extends ChangeNotifier {
           'dailyGoals': _dailyGoals.toMap(),
         }, SetOptions(merge: true));
       } catch (e) {
-        if (kDebugMode) {
-          print('Error al guardar dailyGoals en Firestore: $e');
-        }
+        AppLog.e('Error al guardar dailyGoals en Firestore', e);
       }
     }
   }
@@ -151,9 +146,7 @@ class ProgressService extends ChangeNotifier {
             .doc(session.id)
             .set(session.toMap());
       } catch (e) {
-        if (kDebugMode) {
-          print('Error al guardar sesión en Firestore: $e');
-        }
+        AppLog.e('Error al guardar sesión en Firestore', e);
         // Fallback local si hay error de red
         _sessions.removeWhere((s) => s.id == session.id);
         _sessions.insert(0, session);
@@ -172,6 +165,10 @@ class ProgressService extends ChangeNotifier {
     final uid = _currentUserId;
     if (uid != null) {
       try {
+        // La ruta users/{uid}/sessions ya está limitada al uid de la sesión
+        // y firestore.rules exige isUser(uid): no aplica IDOR. Falso positivo
+        // revisado de la regla gymbook-escritura-por-id-sin-dueno.
+        // nosemgrep: gymbook-escritura-por-id-sin-dueno
         await _firestore
             .collection('users')
             .doc(uid)
@@ -179,9 +176,7 @@ class ProgressService extends ChangeNotifier {
             .doc(sessionId)
             .delete();
       } catch (e) {
-        if (kDebugMode) {
-          print('Error al eliminar sesión en Firestore: $e');
-        }
+        AppLog.e('Error al eliminar sesión en Firestore', e);
         _sessions.removeWhere((s) => s.id == sessionId);
         notifyListeners();
       }
