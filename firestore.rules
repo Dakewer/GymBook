@@ -1,0 +1,199 @@
+rules_version = '2';
+
+// =====================================================================
+// GymBook - Reglas de seguridad de Cloud Firestore
+//
+// En GymBook la app habla directo con Firestore, así que estas reglas
+// SON el control de acceso del backend. Cualquier validación que solo
+// exista en Flutter puede saltarse con la API REST de Firestore.
+//
+// Controles del modelo de amenazas (docs/03-modelo-de-amenazas.md):
+//   C02  Sesión verificada: request.auth (ID token de Firebase firmado)
+//   C04  Validación de tipos y tamaños en cada escritura
+//   C05  Propiedad del recurso: resource.data.uid == request.auth.uid
+//   R01  Auditoría append-only con hora del servidor
+//   R03  Historial de series inmutable (sin update)
+//   E02  Catálogo de ejercicios: no existe en Firestore (es un asset
+//        empaquetado en la app); la regla por defecto niega todo lo demás.
+// =====================================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ------------------------------------------------------------ helpers
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isUser(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    // El documento existente pertenece a quien hace la petición.
+    function ownsExisting() {
+      return signedIn() && resource.data.uid == request.auth.uid;
+    }
+
+    // El documento que se quiere escribir queda a nombre de quien la hace.
+    function ownsIncoming() {
+      return signedIn() && request.resource.data.uid == request.auth.uid;
+    }
+
+    function uidUnchanged() {
+      return request.resource.data.uid == resource.data.uid;
+    }
+
+    function isStr(v, maxLen) {
+      return v is string && v.size() <= maxLen;
+    }
+
+    function optStr(data, field, maxLen) {
+      return !(field in data) || isStr(data[field], maxLen);
+    }
+
+    // '' o un número positivo de hasta 4 enteros y 2 decimales (p. ej. "102.5").
+    function numText(v) {
+      return v is string && v.matches('^([0-9]{1,4}([.][0-9]{1,2})?)?$');
+    }
+
+    function intIn(v, lo, hi) {
+      return v is int && v >= lo && v <= hi;
+    }
+
+    // ------------------------------------------------------------ users
+    match /users/{uid} {
+      allow read: if isUser(uid);
+      allow delete: if isUser(uid);
+      allow create, update: if isUser(uid) && validUser(request.resource.data);
+
+      function validUser(d) {
+        return d.keys().hasOnly(['nombre', 'correo', 'token', 'ultimoAcceso',
+                                 'apodo', 'foto', 'dailyGoals'])
+          && optStr(d, 'nombre', 100)
+          && optStr(d, 'apodo', 40)
+          && optStr(d, 'foto', 300)
+          && optStr(d, 'token', 512)
+          // El correo guardado debe ser el de la sesión: nadie puede
+          // ponerse el correo de otra persona en su perfil.
+          && (!('correo' in d) || d.correo == '' ||
+              d.correo == request.auth.token.email)
+          && (!('ultimoAcceso' in d) || d.ultimoAcceso is timestamp)
+          && (!('dailyGoals' in d) || validGoals(d.dailyGoals));
+      }
+
+      function validGoals(g) {
+        return g is map
+          && g.keys().hasOnly(['targetCalories', 'targetMinutes'])
+          && (!('targetCalories' in g) || intIn(g.targetCalories, 0, 10000))
+          && (!('targetMinutes' in g) || intIn(g.targetMinutes, 0, 1440));
+      }
+
+      // Sesiones de entrenamiento: la ruta ya incluye el uid del dueño.
+      match /sessions/{sessionId} {
+        allow read, delete: if isUser(uid);
+        allow create, update: if isUser(uid) && validSession(request.resource.data);
+
+        function validSession(d) {
+          return d.keys().hasOnly(['id', 'date', 'durationMinutes',
+                                   'caloriesBurned', 'routineId', 'routineTitle'])
+            && d.id == sessionId
+            && d.date is timestamp
+            && intIn(d.durationMinutes, 0, 1440)
+            && intIn(d.caloriesBurned, 0, 20000)
+            && isStr(d.routineId, 64)
+            && isStr(d.routineTitle, 60);
+        }
+      }
+    }
+
+    // ------------------------------------------------------------ rutinas
+    match /rutinas/{routineId} {
+      // 'list' también pasa por aquí: una consulta solo es válida si
+      // filtra por where('uid', '==', <mi uid>).
+      allow read: if ownsExisting();
+
+      allow create: if ownsIncoming()
+        && validRoutine(request.resource.data)
+        && request.resource.data.deleted == false
+        && !('deletedAt' in request.resource.data);
+
+      // Editar o hacer borrado lógico; nunca cambiar de dueño.
+      allow update: if ownsExisting()
+        && uidUnchanged()
+        && validRoutine(request.resource.data)
+        && (request.resource.data.deleted == false ||
+            request.resource.data.deletedAt == request.time);
+
+      // Borrado físico: solo el dueño (lo usa "Eliminar cuenta").
+      allow delete: if ownsExisting();
+
+      function validRoutine(d) {
+        return d.keys().hasOnly(['uid', 'title', 'exerciseIds', 'deleted',
+                                 'deletedAt', 'updatedAt'])
+          && d.title is string && d.title.size() >= 1 && d.title.size() <= 60
+          && d.exerciseIds is list
+          && d.exerciseIds.size() >= 1 && d.exerciseIds.size() <= 30
+          && d.deleted is bool
+          && d.updatedAt == request.time;
+      }
+    }
+
+    // ------------------------------------------------------------ historial_series
+    // Historial de series: se agrega y se lee, pero no se reescribe.
+    match /historial_series/{serieId} {
+      allow read: if ownsExisting();
+      allow delete: if ownsExisting();
+      allow update: if false;
+      allow create: if ownsIncoming() && validSerie(request.resource.data);
+
+      function validSerie(d) {
+        return d.keys().hasOnly(['uid', 'routineId', 'routineTitle', 'exerciseId',
+                                 'exerciseName', 'peso', 'reps', 'minutos',
+                                 'registro', 'fecha'])
+          && isStr(d.routineId, 64)
+          && isStr(d.routineTitle, 60)
+          && isStr(d.exerciseId, 16)
+          && isStr(d.exerciseName, 80)
+          && numText(d.peso) && numText(d.reps) && numText(d.minutos)
+          && isStr(d.registro, 40)
+          && d.fecha == request.time;
+      }
+    }
+
+    // ------------------------------------------------------------ progreso_ejercicios
+    // Último registro por ejercicio. El ID del documento es '<uid>_<exerciseId>'.
+    match /progreso_ejercicios/{docId} {
+      allow read, delete: if ownsExisting();
+      allow create, update: if ownsIncoming()
+        && docId == request.auth.uid + '_' + request.resource.data.exerciseId
+        && (resource == null || uidUnchanged())
+        && validProgreso(request.resource.data);
+
+      function validProgreso(d) {
+        return d.keys().hasOnly(['uid', 'exerciseId', 'exerciseName', 'peso',
+                                 'reps', 'minutos', 'registro', 'fecha'])
+          && isStr(d.exerciseId, 16)
+          && isStr(d.exerciseName, 80)
+          && numText(d.peso) && numText(d.reps) && numText(d.minutos)
+          && isStr(d.registro, 40)
+          && d.fecha == request.time;
+      }
+    }
+
+    // ------------------------------------------------------------ auditoria
+    // Bitácora append-only: el usuario puede escribir su propio evento con
+    // la hora del servidor, pero nadie puede leerla, editarla ni borrarla
+    // desde la app. Solo se consulta desde la consola / Admin SDK.
+    match /auditoria/{eventId} {
+      allow create: if ownsIncoming()
+        && request.resource.data.keys().hasOnly(['uid', 'accion', 'recurso', 'fecha'])
+        && request.resource.data.accion in ['rutina_crear', 'rutina_editar',
+                                            'rutina_borrar', 'cuenta_borrar']
+        && isStr(request.resource.data.recurso, 64)
+        && request.resource.data.fecha == request.time;
+      allow read, update, delete: if false;
+    }
+
+    // Todo lo que no esté declarado arriba queda negado (default deny).
+  }
+}
