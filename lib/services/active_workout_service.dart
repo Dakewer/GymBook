@@ -126,6 +126,9 @@ class ActiveWorkoutService extends ChangeNotifier {
     if (minutes == 0 && _secondsElapsed >= 5) {
       minutes = 1;
     }
+    // Mismo tope que firestore.rules (24 h); si se olvidó el cronómetro
+    // corriendo no se pierde la sesión por ser rechazada.
+    if (minutes > 1440) minutes = 1440;
 
     // Fórmula progresiva estimada para gym (~7.5 kcal por minuto activo)
     final int calories = (minutes * 7.5).round();

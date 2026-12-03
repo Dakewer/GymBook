@@ -3,7 +3,8 @@ import '../models/exercise.dart';
 import '../models/routine.dart';
 import '../services/active_workout_service.dart';
 import 'package:provider/provider.dart';
-import 'package:firebase_auth/firebase_auth.dart';
+import '../utils/auth_guard.dart';
+import '../utils/validators.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../services/firestore_service.dart';
 
@@ -51,9 +52,10 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen> {
     if (ejercicioActual.esCardio) {
       // Cardio solo pide los minutos
       minutos = _minutesController.text.trim();
-      if (minutos.isEmpty) {
+      final error = Validators.minutes(minutos);
+      if (error != null) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Ingresa los minutos de cardio.')),
+          SnackBar(content: Text(error)),
         );
         return;
       }
@@ -61,9 +63,10 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen> {
     } else {
       peso = _weightController.text.trim();
       reps = _repsController.text.trim();
-      if (reps.isEmpty) {
+      final error = Validators.weight(peso) ?? Validators.reps(reps);
+      if (error != null) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Ingresa las repeticiones.')),
+          SnackBar(content: Text(error)),
         );
         return;
       }
@@ -71,7 +74,6 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen> {
       registro = peso.isEmpty ? '$reps reps' : '$peso kg x $reps reps';
     }
 
-    final uid = FirebaseAuth.instance.currentUser?.uid ?? 'guest';
     final service = ActiveWorkoutService.instance;
 
     service.addSet(ejercicioActual.id, registro);
@@ -79,8 +81,8 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen> {
     _limpiarCampos();
     FocusScope.of(context).unfocus();
 
-    await saveExerciseProgress(
-      uid: uid,
+    // La identidad la toma el servicio de Firebase Auth (AuthGuard).
+    final ok = await saveExerciseProgress(
       routineId: widget.routine.id,
       routineTitle: widget.routine.title,
       exerciseId: ejercicioActual.id,
@@ -93,7 +95,11 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen> {
 
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Serie guardada en Firebase: $registro')),
+      SnackBar(
+        content: Text(ok
+            ? 'Serie guardada: $registro'
+            : 'No se pudo guardar la serie. Intenta de nuevo.'),
+      ),
     );
   }
 
@@ -231,7 +237,8 @@ class _ActiveWorkoutScreenState extends State<ActiveWorkoutScreen> {
   @override
   Widget build(BuildContext context) {
     final isDarkMode = Theme.of(context).brightness == Brightness.dark;
-    final uid = FirebaseAuth.instance.currentUser?.uid ?? 'guest';
+    // Solo se usa para refrescar la tarjeta si cambia la sesión.
+    final uid = AuthGuard.uidOrNull ?? '';
 
     // Con Provider escuchamos los cambios del servicio
     return Consumer<ActiveWorkoutService>(
@@ -607,7 +614,7 @@ class _PreviousWeightCardState extends State<_PreviousWeightCard> {
   }
 
   void _initStream() {
-    _stream = getLastExerciseProgressStream(widget.uid, widget.exerciseId);
+    _stream = getLastExerciseProgressStream(widget.exerciseId);
   }
 
   @override

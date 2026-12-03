@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import '../utils/auth_guard.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:gymbook/main.dart';
 import 'package:gymbook/models/routine.dart';
@@ -36,7 +37,7 @@ class _RoutinesScreenState extends State<RoutinesScreen> {
   @override
   Widget build(BuildContext context) {
     final isDarkMode = Theme.of(context).brightness == Brightness.dark;
-    final uid = FirebaseAuth.instance.currentUser?.uid ?? 'guest';
+    final uid = AuthGuard.uidOrNull;
 
     return Scaffold(
       appBar: AppBar(
@@ -91,6 +92,7 @@ class _RoutinesScreenState extends State<RoutinesScreen> {
       // Jalar hacia abajo vuelve a cargar las rutinas desde Firebase
           : RefreshIndicator(
         onRefresh: () async {
+          if (uid == null) return;
           await FirebaseFirestore.instance
               .collection('rutinas')
               .where('uid', isEqualTo: uid)
@@ -142,14 +144,15 @@ class _RoutinesScreenState extends State<RoutinesScreen> {
               ),
             ),
             StreamBuilder<QuerySnapshot>(
-              stream: getRoutinesStream(uid),
+              stream: uid == null ? const Stream<QuerySnapshot>.empty() : getRoutinesStream(),
               builder: (context, snapshot) {
                 if (snapshot.hasError) {
                   return Padding(
                     padding: const EdgeInsets.all(20.0),
                     child: Center(
+                      // No mostramos el error crudo de Firestore (CWE-209).
                       child: Text(
-                        'Error al cargar rutinas: ${snapshot.error}',
+                        'No se pudieron cargar tus rutinas. Desliza hacia abajo para reintentar.',
                       ),
                     ),
                   );
@@ -168,7 +171,10 @@ class _RoutinesScreenState extends State<RoutinesScreen> {
                   );
                 }
 
-                final docs = snapshot.data?.docs ?? [];
+                // Las rutinas con borrado lógico no se muestran.
+                final docs = (snapshot.data?.docs ?? [])
+                    .where(isActiveRoutine)
+                    .toList();
 
                 if (docs.isEmpty) {
                   return Padding(

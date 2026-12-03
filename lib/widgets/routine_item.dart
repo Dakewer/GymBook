@@ -49,10 +49,14 @@ class RoutineItem extends StatelessWidget {
           TextButton(
             onPressed: () async {
               Navigator.pop(ctx);
-              await deleteRoutine(routine.id);
+              final ok = await deleteRoutine(routine.id);
               if (context.mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Rutina eliminada.')),
+                  SnackBar(
+                    content: Text(ok
+                        ? 'Rutina eliminada.'
+                        : 'No se pudo eliminar la rutina.'),
+                  ),
                 );
               }
             },

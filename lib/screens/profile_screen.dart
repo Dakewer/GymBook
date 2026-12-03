@@ -4,6 +4,8 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:gymbook/main.dart';
 import 'package:gymbook/services/user_service.dart';
+import 'package:gymbook/utils/app_log.dart';
+import 'package:gymbook/utils/validators.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -29,19 +31,25 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   // Guarda el nombre y la foto, y regresa a Ajustes
   Future<void> _save() async {
-    nicknameNotifier.value = _nameController.text;
+    final apodo = _nameController.text.trim();
+    final error = Validators.nickname(apodo);
+    if (error != null) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error)));
+      return;
+    }
+    nicknameNotifier.value = apodo;
     // El apodo tambien se guarda en Firestore
-    await guardarApodo(_nameController.text);
+    await guardarApodo(apodo);
 
     // Si tiene foto la guardamos para que no se pierda al cerrar la app
     if (_photoPath != '') {
       try {
         photoNotifier.value = await guardarFoto(_photoPath);
       } catch (e) {
-        print('Error al guardar la foto: $e');
+        AppLog.e('Error al guardar la foto', e);
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('No se pudo guardar la foto: $e')),
+          const SnackBar(content: Text('No se pudo guardar la foto.')),
         );
         return;
       }
@@ -88,6 +96,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           const SizedBox(height: 8),
           TextField(
             controller: _nameController,
+            maxLength: Validators.maxNickname,
             decoration: const InputDecoration(
               hintText: 'Escribe tu nombre o apodo',
               border: OutlineInputBorder(),

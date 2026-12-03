@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:gymbook/utils/app_log.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:gymbook/screens/routines_screen.dart';
@@ -27,7 +28,8 @@ class _LoginScreenState extends State<LoginScreen> {
   //  Lógica de inicio de sesión con correo y contraseña
   Future<void> _signIn() async {
     final email = _emailController.text.trim();
-    final password = _passwordController.text.trim();
+    // La contraseña no se recorta: un espacio es parte del secreto.
+    final password = _passwordController.text;
 
     if (email.isEmpty || password.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -53,15 +55,13 @@ class _LoginScreenState extends State<LoginScreen> {
             (route) => false,
       );
     } on FirebaseAuthException catch (e) {
-      String message = 'Ocurrió un error al iniciar sesión.';
-      if (e.code == 'user-not-found') {
-        message = 'No existe ningún usuario con este correo.';
-      } else if (e.code == 'wrong-password') {
-        message = 'Contraseña incorrecta.';
-      } else if (e.code == 'invalid-credential') {
-        message = 'Correo o contraseña incorrectos.';
-      } else if (e.code == 'invalid-email') {
-        message = 'El formato del correo no es válido.';
+      // Mensaje genérico: no decimos si el correo existe o si falló la
+      // contraseña, para no permitir enumerar cuentas (CWE-204).
+      String message = 'Correo o contraseña incorrectos.';
+      if (e.code == 'too-many-requests') {
+        message = 'Demasiados intentos. Espera unos minutos e inténtalo de nuevo.';
+      } else if (e.code == 'network-request-failed') {
+        message = 'Sin conexión. Revisa tu internet.';
       }
 
       if (mounted) {
@@ -104,9 +104,10 @@ class _LoginScreenState extends State<LoginScreen> {
             (route) => false,
       );
     } catch (e) {
+      AppLog.e('Google sign-in', e);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error al conectar con Google: $e')),
+          const SnackBar(content: Text('No se pudo iniciar sesión con Google.')),
         );
       }
     } finally {
